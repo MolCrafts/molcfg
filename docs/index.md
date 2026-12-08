@@ -7,7 +7,7 @@ hide:
 hero:
   kicker: molcfg Manual
   title: molcfg
-  description: Load configuration from dicts, files, environment variables, and CLI arguments; merge the layers into one immutable object; validate it against a schema; and ask any value where it came from. A single runtime dependency, and every operation returns an isolated copy.
+  description: Load configuration from dicts, files, environment variables, and CLI arguments; merge the layers into one object that can be frozen; validate it against a schema; and ask any value where it came from. A single runtime dependency, and every merge returns an isolated copy.
   install:
     label: Install
     command: pip install molcrafts-molcfg
@@ -47,9 +47,9 @@ hero:
 
 ## Layers in, one explained config out
 
-Stack sources lowest-priority first. `ConfigLoader` merges them into an
-immutable `Config`, and `meta()` reports the winning source and the full
-override history for any value.
+Stack sources lowest-priority first. `ConfigLoader` merges them into one
+`Config`, which stays mutable until `freeze()` is called, and `meta()` reports
+the winning source and the full override history for any value.
 
 </div>
 
