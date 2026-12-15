@@ -48,7 +48,12 @@ class DictSource(Source):
 
 
 def _missing_optional(path: str | os.PathLike[str], optional: bool) -> bool:
-    return optional and not os.path.isfile(path)
+    if optional:
+        try:
+            os.stat(path)
+        except FileNotFoundError:
+            return True
+    return False
 
 
 class JsonFileSource(Source):

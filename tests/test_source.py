@@ -14,6 +14,12 @@ from molcfg import (
 )
 
 
+@pytest.mark.parametrize("source", [JsonFileSource, TomlFileSource, YamlFileSource])
+def test_optional_directory_is_not_a_missing_file(source, tmp_path):
+    with pytest.raises((IsADirectoryError, PermissionError)):
+        source(tmp_path, optional=True).load()
+
+
 class TestDictSource:
     def test_load(self):
         src = DictSource({"a": 1, "b": {"c": 2}})
