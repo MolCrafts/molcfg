@@ -105,3 +105,32 @@ EnvSource(prefix="APP", name="env")
 ```
 
 If you omit `name`, the source records its class name instead (e.g. `"DictSource"`). Use stable, descriptive names. They appear in `Config.meta()` history.
+
+## Declared environment variables
+
+Separately from `EnvSource`, molcfg can read single environment variables that have been declared first. A declaration records what the variable is for and which package reads it, so the variables a program depends on can be listed.
+
+```python
+from molcfg import UndeclaredEnvVar, declare_env_var, describe_env, get_env_var
+
+declare_env_var("APP_TOKEN", purpose="Token for the upload service", project="app")
+
+environ = {"APP_TOKEN": "abc123"}
+assert get_env_var("APP_TOKEN", environ=environ) == "abc123"
+assert get_env_var("APP_TOKEN", default="", environ={}) == ""
+
+assert {
+    "name": "APP_TOKEN",
+    "purpose": "Token for the upload service",
+    "project": "app",
+    "set": True,
+    "value": "abc123",
+} in describe_env(environ)
+
+try:
+    get_env_var("APP_UNDECLARED", environ=environ)
+except UndeclaredEnvVar:
+    pass
+```
+
+`get_env_var()` refuses a name that was never declared. `describe_env()` returns one row per declared variable, sorted by name, and `declared_env_vars()` returns the declarations as `EnvVar` objects. Repeating an identical declaration is allowed; declaring the same name with a different purpose or project raises `ValueError`. Pass `environ=` to read a mapping instead of `os.environ`. molcfg itself declares `MOLCRAFTS_HOME` and `HOME`.

@@ -33,7 +33,8 @@ mol_project:
 `molcfg` is a configuration library for the molcrafts ecosystem: layered loading
 from dicts / JSON / TOML / YAML / env / CLI, deep-merge with isolated copies,
 recursive schema validation, source tracking via `Config.meta()`, a small registry
-for resolving config strings into classes, thread-safe wrapper, POSIX file lock,
+for resolving config strings into classes, thread-safe wrapper, cross-platform
+file lock (POSIX and Windows),
 and `${path}` / `${env:VAR}` interpolation. Runtime depends only on `pyyaml`.
 
 ## Where things live

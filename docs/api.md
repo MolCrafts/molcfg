@@ -261,7 +261,7 @@ Resolves `${path.to.key}` and `${env:VAR}` placeholders. Raises `CircularReferen
 ### project_config_dir()
 
 ```python
-project_config_dir(name: str, *, environ: Mapping[str, str] | None = None) -> Path
+project_config_dir(name: str, *, environ: Mapping[str, str] | None = None, create: bool = True) -> Path
 ```
 
 Returns `~/.molcrafts/<name>/config/`, creating it (and any missing parents)
@@ -272,6 +272,56 @@ directory is created). If the `MOLCRAFTS_HOME` environment variable is set to
 a non-empty value it overrides the `~/.molcrafts` base; empty or
 whitespace-only values fall back to the default. Pass `environ=` to inject a
 mapping instead of reading `os.environ`.
+
+---
+
+## Environment
+
+An environment variable is read only after it has been declared. See
+[Declared environment variables](sources.md#declared-environment-variables).
+
+### EnvVar
+
+```python
+EnvVar(name: str, purpose: str, project: str)
+```
+
+Frozen dataclass describing one declared variable.
+
+### declare_env_var()
+
+```python
+declare_env_var(name: str, *, purpose: str, project: str) -> EnvVar
+```
+
+Registers `name`. Raises `ValueError` if `purpose` or `project` is blank, or if
+`name` is already declared with a different purpose or project.
+
+### get_env_var()
+
+```python
+get_env_var(name: str, *, default: str | None = None, environ: Mapping[str, str] | None = None) -> str | None
+```
+
+Returns the value of a declared variable, or `default` when it is unset.
+Raises `UndeclaredEnvVar` (a `LookupError`) if `name` was never declared.
+
+### declared_env_vars()
+
+```python
+declared_env_vars() -> tuple[EnvVar, ...]
+```
+
+Every declared variable, sorted by name.
+
+### describe_env()
+
+```python
+describe_env(environ: Mapping[str, str] | None = None) -> list[dict[str, object]]
+```
+
+One row per declared variable, sorted by name, with the keys `name`,
+`purpose`, `project`, `set` and `value`.
 
 ---
 
