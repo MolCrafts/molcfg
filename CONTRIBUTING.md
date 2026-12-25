@@ -31,22 +31,22 @@ zensical serve
 
 ## CI
 
-Shared setup comes from MolCrafts/molcrafts-ci, every reference pinned to one
-commit SHA. Each workflow's first job, `<file> / context`, calls
-`MolCrafts/molcrafts-ci/.github/workflows/context.yml`, and every other job
-gates on its outputs; `test / context` picks the tier: the *fast* tier runs on
-a feature-branch push to MolCrafts; the *full* tier on every push to a fork (so
-a branch is proven before its pull request), on `dev`/`master` on MolCrafts,
-on pull requests, tags and dispatches. A pull request inside a fork is skipped
-(its push already ran the full tier).
+Install the hooks once per clone, and `molci` once per machine:
 
-| workflow | fast tier (feature branch on MolCrafts) | full tier (fork pushes, dev/master, PRs, tags) | MolCrafts only |
-|---|---|---|---|
-| `test.yml` | `test / python (ubuntu-latest, 3.12)`, `test / hooks` (pre-commit stage, all files), `test / docs` (`zensical build --strict`), `test / workflows` (MolCrafts/molcrafts-ci/actions/check-workflows), `test / result` | `test / python ({ubuntu,macos,windows}-latest, {3.12,3.14})` and the rest as in the fast tier | docs deploy: Cloudflare Pages, outside Actions |
-| `release.yml` | — | — | `v*` tag: test.yml + `release / build` + `release / pypi` (only a `v*` tag on MolCrafts: `publish`); `workflow_dispatch` = dry run (no upload) |
+```bash
+uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"
+uvx pre-commit install
+```
 
-`test / result` needs every other job and fails unless each succeeded or was
-skipped; it is the one check the `ci` ruleset requires on `dev` and `master`.
+A commit checks its own files. A push runs the checks of `.github/ci.toml` that
+it affects. `master` runs every check on Linux, then on macOS and Windows; a
+pull request from a fork gets the push checks on Linux. The scheme is described
+in [molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
+
+`test / result` is the one check the `ci` ruleset requires on `dev` and
+`master`. On a pull request from this repository it is skipped, which counts as
+passed. A `v*` tag runs `release.yml`: the tests, the build and the upload to
+PyPI; `workflow_dispatch` is its dry run.
 The `protect-master` ruleset on `master` requires a pull request and blocks
 force pushes and deletion. `.github/release.toml` declares the PyPI target.
 
