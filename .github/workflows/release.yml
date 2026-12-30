@@ -1,71 +1,40 @@
 name: release
 
-# A v* tag re-runs test.yml (hooks, docs, tests, workflow policy) on the tagged
-# tree, checks the tag against pyproject.toml, builds, and publishes to PyPI
-# (trusted publishing, MolCrafts only). workflow_dispatch is the dry run:
-# everything but the upload.
-'on':
+# A `v*` tag on MolCrafts/molcfg: build and check the sdist and wheel
+# (molcrafts-ci's python-release.yml: the tag is the package version, is on
+# master, and master tested that commit), publishes them to
+# PyPI.
+# A manual run builds and checks without publishing anything.
+
+on:
   push:
-    tags:
-    - v*
-  workflow_dispatch: null
+    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-# One group per file, workflow, event and ref; a release is never cancelled.
 concurrency:
-  group: release-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  context:
+  build:
+    uses: MolCrafts/molcrafts-ci/.github/workflows/python-release.yml@v1
     permissions:
       contents: read
-    name: release
-    uses: MolCrafts/molcrafts-ci/.github/workflows/context.yml@f545bed45f7b6314d81b926fdb7e819f040eeafd
-
-  test:
-    name: release / test
-    needs: context
-    if: needs.context.outputs.skip-pr != 'true'
-    uses: ./.github/workflows/test.yml
-
-  build:
-    name: release / build
-    needs: [context, test]
-    if: needs.context.outputs.skip-pr != 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: MolCrafts/molcrafts-ci/actions/setup-python@f545bed45f7b6314d81b926fdb7e819f040eeafd
-      - name: Tag matches the packaged version
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          version=$(uv version --short)
-          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match pyproject version ${version}"
-            exit 1
-          fi
-      - run: uv build
-      - run: uvx twine check --strict dist/*
-      - uses: actions/upload-artifact@v7
-        with:
-          name: dist
-          path: dist/
+      actions: read
 
   pypi:
-    name: release / pypi
-    needs: [context, build]
-    # A `v*` tag on MolCrafts, and nothing else: the context workflow decides.
-    if: needs.context.outputs.publish == 'true'
+    needs: build
+    if: github.event_name == 'push' && github.repository_owner == 'MolCrafts'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
-      id-token: write
+      id-token: write  # PyPI trusted publishing
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: dist
           path: dist/
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
