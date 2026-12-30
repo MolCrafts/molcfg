@@ -45,10 +45,10 @@ in [molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md)
 
 `test / result` is the one check the `ci` ruleset requires on `dev` and
 `master`. On a pull request from this repository it is skipped, which counts as
-passed. A `v*` tag runs `release.yml`: the tests, the build and the upload to
-PyPI; `workflow_dispatch` is its dry run.
+passed. A `v*` tag whose commit passed on `master` runs `release.yml`: the
+build and the upload to PyPI; `workflow_dispatch` is its dry run.
 The `protect-master` ruleset on `master` requires a pull request and blocks
-force pushes and deletion. `.github/release.toml` declares the PyPI target.
+force pushes and deletion.
 
 ## Change Expectations
 
