@@ -31,24 +31,25 @@ zensical serve
 
 ## CI
 
-One workflow per kind of work; shared setup comes from
-`MolCrafts/molcrafts-ci/actions/<name>@master`. Every workflow's first job,
-`<file> / context`, runs `MolCrafts/molcrafts-ci/actions/ci-context@master`,
-and the other jobs read its outputs. It picks the tier:
-the *fast* tier runs on a feature-branch push to MolCrafts; the *full* tier on
-every push to a fork (so a branch is proven before its pull request), on
-`dev`/`master`/`main` on MolCrafts, on pull requests, tags and dispatches. A
-pull request inside a fork is skipped (its push already ran the full tier).
+Install the hooks once per clone, and `molci` once per machine:
 
-| workflow | fast tier (feature branch on MolCrafts) | full tier (fork pushes, dev/master/main, PRs, tags) | MolCrafts only |
-|---|---|---|---|
-| `lint.yml` | `lint / hooks` (pre-commit stage, all files), `lint / workflows` (MolCrafts/molcrafts-ci/actions/check-workflows) | same | — |
-| `test.yml` | `test / context`, `test / python (ubuntu-latest, 3.12)` | `test / context`, `test / python ({ubuntu,macos,windows}-latest, {3.12,3.14})` | — |
-| `docs.yml` | `docs / build` (`zensical build --strict`) | same | deploy: Cloudflare Pages, outside Actions |
-| `release.yml` | — | — | `v*` tag: lint + test + `release / build` + `release / pypi` (only a `v*` tag on MolCrafts: `publish`); `workflow_dispatch` = dry run (no upload) |
+```bash
+uv tool install "molcrafts-ci @ git+https://github.com/MolCrafts/molcrafts-ci@v1"
+uvx pre-commit install
+```
 
-The `protect-master` ruleset on `master` requires a pull request, blocks force
-pushes and deletion, and requires `test / context` and the full-tier `lint /`, `test /` and `docs /` checks.
+A commit checks its own files. A push runs every check of `.github/ci.toml` that
+it can break, to the end. GitHub repeats all of them on Linux, for a pull
+request into `master` or from a fork, and on macOS too after the merge into
+`master`. The scheme is described in
+[molcrafts-ci](https://github.com/MolCrafts/molcrafts-ci/blob/dev/docs/ci.md).
+
+`test / result` is the one check the `ci` ruleset requires on `dev` and
+`master`. On a pull request from this repository it is skipped, which counts as
+passed. A `v*` tag whose commit passed on `master` runs `release.yml`: the
+build and the upload to PyPI; `workflow_dispatch` is its dry run.
+The `protect-master` ruleset on `master` requires a pull request and blocks
+force pushes and deletion.
 
 ## Change Expectations
 

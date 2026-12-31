@@ -14,6 +14,12 @@ from molcfg import (
 )
 
 
+@pytest.mark.parametrize("source", [JsonFileSource, TomlFileSource, YamlFileSource])
+def test_optional_directory_is_not_a_missing_file(source, tmp_path):
+    with pytest.raises((IsADirectoryError, PermissionError)):
+        source(tmp_path, optional=True).load()
+
+
 class TestDictSource:
     def test_load(self):
         src = DictSource({"a": 1, "b": {"c": 2}})
@@ -47,6 +53,9 @@ class TestJsonFileSource:
         with pytest.raises(FileNotFoundError):
             JsonFileSource("/nonexistent.json").load()
 
+    def test_optional_missing_file_is_empty(self):
+        assert JsonFileSource("/nonexistent.json", optional=True).load() == {}
+
     def test_non_object_root(self, tmp_path):
         p = tmp_path / "bad.json"
         p.write_text("[1, 2, 3]")
@@ -66,6 +75,9 @@ class TestTomlFileSource:
         with pytest.raises(FileNotFoundError):
             TomlFileSource("/nonexistent.toml").load()
 
+    def test_optional_missing_file_is_empty(self):
+        assert TomlFileSource("/nonexistent.toml", optional=True).load() == {}
+
 
 class TestYamlFileSource:
     def test_load(self, tmp_path):
@@ -82,6 +94,9 @@ class TestYamlFileSource:
     def test_missing_file(self):
         with pytest.raises(FileNotFoundError):
             YamlFileSource("/nonexistent.yaml").load()
+
+    def test_optional_missing_file_is_empty(self):
+        assert YamlFileSource("/nonexistent.yaml", optional=True).load() == {}
 
     def test_non_mapping_root(self, tmp_path):
         p = tmp_path / "bad.yaml"
